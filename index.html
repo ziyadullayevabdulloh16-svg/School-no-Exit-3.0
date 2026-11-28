@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>School: No Exit 3.0 (3D - 2 Qavat, 20 Xona)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            overflow: hidden;
+            background: #000;
+            color: #fff;
+        }
+        #crosshair {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 8px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.75);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 10;
+            box-shadow: 0 0 6px #000;
+        }
+        #hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 18px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .hud-panel {
+            background: rgba(12, 15, 22, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 12px 18px;
+            border-radius: 10px;
+            backdrop-filter: blur(6px);
+        }
+        .floor-text {
+            font-size: 20px;
+            font-weight: 800;
+            color: #4cc9f0;
+            letter-spacing: 1px;
+        }
+        .room-text {
+            font-size: 14px;
+            color: #ced4da;
+            margin-top: 2px;
+        }
+        .stamina-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .stamina-bg {
+            width: 140px;
+            height: 8px;
+            background: #2b2d42;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        #stamina-bar {
+            width: 100%;
+            height: 100%;
+            background: #06d6a0;
+        }
+        .mission-head {
+            color: #f72585;
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+        .mission-body {
+            font-size: 13px;
+            color: #f8f9fa;
+            max-width: 340px;
+            line-height: 1.4;
+        }
+        #prompt {
+            position: fixed;
+            bottom: 22%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.85);
+            border: 1px solid #ffd166;
+            color: #ffd166;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 15px;
+            font-weight: bold;
+            display: none;
+            z-index: 15;
+        }
+        #toast {
+            position: fixed;
+            top: 110px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(6, 214, 160, 0.92);
+            color: #0b0c10;
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 15px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 20;
+            pointer-events: none;
+        }
+        #danger-vignette {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            box-shadow: inset 0 0 120px rgba(247, 37, 133, 0);
+            transition: box-shadow 0.2s;
+            z-index: 5;
+        }
+        /* Map Modal */
+        #map-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(8, 10, 15, 0.94);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 25;
+        }
+        .map-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 175px);
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .map-cell {
+            background: #1b1f27;
+            border: 1px solid #343a40;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 12px;
+        }
+        .map-cell.current {
+            border-color: #4cc9f0;
+            background: #163242;
+        }
+        .map-cell.target {
+            border-color: #f72585;
+            box-shadow: 0 0 12px rgba(247, 37, 133, 0.5);
+        }
+        /* Screens */
+        .screen {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #161922 0%, #07080b 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            z-index: 30;
+            padding: 20px;
+        }
+        h1 {
+            font-size: 46px;
+            color: #f72585;
+            text-shadow: 0 0 20px rgba(247, 37, 133, 0.6);
+            margin-bottom: 12px;
+        }
+        .desc {
+            max-width: 620px;
+            color: #adb5bd;
+            line-height: 1.6;
+            margin-bottom: 24px;
+            font-size: 15px;
+        }
+        .keys-box {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 14px 24px;
+            border-radius: 10px;
+            margin-bottom: 28px;
+            font-size: 14px;
+        }
+        .k {
+            background: #2b303a;
+            color: #ffd166;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        button {
+            background: #f72585;
+            color: #fff;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button:hover {
+            background: #b5179e;
+            transform: scale(1.05);
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+<div id="danger-vignette"></div>
+<div id="crosshair"></div>
+
+<div id="hud">
+    <div class="hud-panel">
+        <div class="floor-text" id="hud-floor">1-QAVAT</div>
+        <div class="room-text" id="hud-room">Markaziy Yo'lak</div>
+        <div class="stamina-row">
+            <span style="font-size: 12px; color: #adb5bd;">Quvvat:</span>
+            <div class="stamina-bg"><div id="stamina-bar"></div></div>
+            <span style="font-size: 12px; color: #ffd166;" id="hud-progress">0/6</span>
+        </div>
+    </div>
+
+    <div class="hud-panel" style="text-align: right;">
+        <div class="mission-head" id="hud-m-title">1-MISSIYA</div>
+        <div class="mission-body" id="hud-m-desc">Yuklanmoqda...</div>
+        <div style="font-size: 11px; color: #4cc9f0; margin-top: 6px;">[M] 20 Xonali Xarita | [F] Fonar</div>
+    </div>
+</div>
+
+<div id="prompt">[E] Tekshirish</div>
+<div id="toast">Xabar</div>
+
+<div id="map-modal">
+    <h2 style="color: #4cc9f0;">3D MAKTAB XARITASI (2 QAVAT, 20 XONA)</h2>
+    <p style="font-size: 13px; color: #adb5bd; margin-top: 4px;">Yopish uchun [M] bosing. Qizil ramka — joriy missiya xonasi.</p>
+    <h3 style="color: #ffd166; font-size: 14px; margin-top: 16px;">2-QAVAT (201 - 210 Xonalar)</h3>
+    <div class="map-grid" id="map-f2"></div>
+    <h3 style="color: #06d6a0; font-size: 14px; margin-top: 16px;">1-QAVAT (101 - 110 Xonalar)</h3>
+    <div class="map-grid" id="map-f1"></div>
+</div>
+
+<div id="start-screen" class="screen">
+    <h1>SCHOOL: NO EXIT 3.0 (3D)</h1>
+    <p class="desc">
+        2 qavatli, 20 ta xonadan iborat ulkan 3D maktab binosida qolib ketdingiz. Barcha 6 ta missiyani bajarib, 110-xonadagi asosiy darvozani oching. Navbatchi ustoz 3D yo'laklar va qavatlar bo'ylab sizni qidirmoqda!
+    </p>
+    <div class="keys-box">
+        <div><span class="k">W A S D</span> Yurish</div>
+        <div><span class="k">SICHQONCHA</span> Atrofga qarash</div>
+        <div><span class="k">SHIFT</span> Yugurish</div>
+        <div><span class="k">E</span> Obyekt / Zinapoya</div>
+        <div><span class="k">F</span> Fonar</div>
+        <div><span class="k">M</span> Xarita</div>
+    </div>
+    <button id="start-btn">3D O'YINNI BOSHLASH</button>
+</div>
+
+<div id="end-screen" class="screen" style="display: none;">
+    <h1 id="end-title">TABRIKLAYMIZ!</h1>
+    <p class="desc" id="end-desc">Siz maktabdan qochib chiqdingiz!</p>
+    <button onclick="location.reload()">QAYTA O'YNASH</button>
+</div>
+
+<script>
+// --- THREE.JS 3D SCENE SETUP ---
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x06080d);
+scene.fog = new THREE.FogExp2(0x06080d, 0.032);
+
+const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 100);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// Lighting
+const ambientLight = new THREE.AmbientLight(0x283244, 0.75);
+scene.add(ambientLight);
+
+// Player Flashlight (SpotLight attached to camera)
+const flashlight = new THREE.SpotLight(0xfff5e4, 2.6, 36, Math.PI / 5.5, 0.45, 1.2);
+flashlight.position.set(0, 0, 0);
+flashlight.target.position.set(0, 0, -1);
+camera.add(flashlight);
+camera.add(flashlight.target);
+scene.add(camera);
+
+// --- SCHOOL ARCHITECTURE (2 FLOORS, 20 ROOMS) ---
+// Each floor: 5 rooms on North (Z < 0), Central Corridor (Z: -3 to +3), 5 rooms on South (Z > 0)
+// Room width = 12 units, Room depth = 10 units. Total X from -30 to +30 (60 units wide).
+// Floor 1 Y = 0, Floor 2 Y = 5.5
+
+const FLOOR_HEIGHT = 5.5;
+const ROOM_W = 12;
+const ROOM_D = 10;
+const CORRIDOR_HALF = 3; // Corridor Z from -3 to +3
+
+const roomNamesF1 = [
+    "101: Qorovulxona", "102: 1-A Sinf", "103: Oshxona", "104: Sport Zal", "105: Tibbiyot Xonasi",
+    "106: Kutubxona", "107: Mehnat Xonasi", "108: Musiqa Xonasi", "109: Arxiv", "110: Asosiy Chiqish Zali"
+];
+const roomNamesF2 = [
+    "201: Direktor Xonasi", "202: Informatika", "203: Kimyo Laboratoriyasi", "204: Fizika Xonasi", "205: Biologiya",
+    "206: Tarix Xonasi", "207: Matematika", "208: O'qituvchilar Xonasi", "209: Radiouzel", "210: Server Xonasi"
+];
+
+const roomsData = [];
+const colliders = []; // { minX, maxX, minZ, maxZ, floor }
+const interactables = []; // { x, y, z, floor, type, roomId, label, mesh }
+
+// Procedural Textures
+function createTileTexture(c1, c2) {
+    const cvs = document.createElement('canvas');
+    cvs.width = 128; cvs.height = 128;
+    const c = cvs.getContext('2d');
+    c.fillStyle = c1; c.fillRect(0, 0, 128, 128);
+    c.fillStyle = c2; c.fillRect(0, 0, 64, 64); c.fillRect(64, 64, 64, 64);
+    const tex = new THREE.CanvasTexture(cvs);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(30, 14);
+    return tex;
+}
+
+const floorMat1 = new THREE.MeshStandardMaterial({ map: createTileTexture('#2a2e37', '#232730'), roughness: 0.8 });
+const floorMat2 = new THREE.MeshStandardMaterial({ map: createTileTexture('#32303a', '#292730'), roughness: 0.8 });
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x495057, roughness: 0.9 });
+const trimMat = new THREE.MeshStandardMaterial({ color: 0x2b303a, roughness: 0.7 });
+const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x1e2128, roughness: 1.0 });
+
+function addWallBox(x, y, z, w, h, d, floor, mat = wallMat) {
+    const geo = new THREE.BoxGeometry(w, h, d);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y + h / 2, z);
+    scene.add(mesh);
+    colliders.push({
+        minX: x - w / 2 - 0.35,
+        maxX: x + w / 2 + 0.35,
+        minZ: z - d / 2 - 0.35,
+        maxZ: z + d / 2 + 0.35,
+        floor: floor
+    });
+}
+
+function createRoomSign(text, x, y, z, rotY) {
+    const cvs = document.createElement('canvas');
+    cvs.width = 256; cvs.height = 64;
+    const ctx = cvs.getContext('2d');
+    ctx.fillStyle = '#111622';
+    ctx.fillRect(0, 0, 256, 64);
+    ctx.strokeStyle = '#4cc9f0';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, 252, 60);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 20px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 128, 32);
+
+    const tex = new THREE.CanvasTexture(cvs);
+    const mat = new THREE.MeshBasicMaterial({ map: tex });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.55), mat);
+    mesh.position.set(x, y, z);
+    mesh.rotation.y = rotY;
+    scene.add(mesh);
+}
+
+function buildSchool3D() {
+    [1, 2].forEach(floor => {
+        const baseY = (floor - 1) * FLOOR_HEIGHT;
+        const names = floor === 1 ? roomNamesF1 : roomNamesF2;
+
+        // Floor & Ceiling slabs (X: -32 to +32, Z: -13 to +13)
+        const floorMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(64, 0.2, 26),
+            floor === 1 ? floorMat1 : floorMat2
+        );
+        floorMesh.position.set(0, baseY - 0.1, 0);
+        scene.add(floorMesh);
+
+        const ceilMesh = new THREE.Mesh(new THREE.BoxGeometry(64, 0.2, 26), ceilingMat);
+        ceilMesh.position.set(0, baseY + 4.2, 0);
+        scene.add(ceilMesh);
+
+        // Corridor dim ceiling lights
+        for (let lx = -24; lx <= 24; lx += 12) {
+            const pLight = new THREE.PointLight(0x8ecae6, 0.45, 14);
+            pLight.position.set(lx, baseY + 3.8, 0);
+            scene.add(pLight);
+        }
+
+        // Outer North, South, West, East Walls
+        addWallBox(0, baseY, -13, 64, 4.2, 0.5, floor);
+        addWallBox(0, baseY, 13, 64, 4.2, 0.5, floor);
+        addWallBox(-32, baseY, 0, 0.5, 4.2, 26, floor);
+        addWallBox(32, baseY, 0, 0.5, 4.2, 26, floor);
+
+        // Build 5 North Rooms & 5 South Rooms
+        for (let i = 0; i < 5; i++) {
+            const cx = -24 + i * ROOM_W; // Centers: -24, -12, 0, 12, 24
+
+            // Vertical dividers between rooms (North & South)
+            if (i > 0) {
+                addWallBox(cx - ROOM_W / 2, baseY, -8, 0.4, 4.2, 10, floor);
+                addWallBox(cx - ROOM_W / 2, baseY, 8, 0.4, 4.2, 10, floor);
+            }
+
+            // North Corridor Wall with 2.4m wide Doorway at center
+            addWallBox(cx - 3.6, baseY, -CORRIDOR_HALF, 4.8, 4.2, 0.4, floor, trimMat);
+            addWallBox(cx + 3.6, baseY, -CORRIDOR_HALF, 4.8, 4.2, 0.4, floor, trimMat);
+            // Door header
+            const headerN = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.2, 0.4), trimMat);
+            headerN.position.set(cx, baseY + 3.6, -CORRIDOR_HALF);
+            scene.add(headerN);
+
+            // South Corridor Wall with 2.4m wide Doorway
+            addWallBox(cx - 3.6, baseY, CORRIDOR_HALF, 4.8, 4.2, 0.4, floor, trimMat);
+            addWallBox(cx + 3.6, baseY, CORRIDOR_HALF, 4.8, 4.2, 0.4, floor, trimMat);
+            const headerS = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.2, 0.4), trimMat);
+            headerS.position.set(cx, baseY + 3.6, CORRIDOR_HALF);
+            scene.add(headerS);
+
+            // North Room Metadata & Sign
+            const idN = (floor - 1) * 10 + i + 1;
+            roomsData.push({ id: idN, floor, name: names[i], minX: cx - 6, maxX: cx + 6, minZ: -13, maxZ: -3 });
+            createRoomSign(names[i], cx, baseY + 3.4, -CORRIDOR_HALF + 0.25, 0);
+
+            // South Room Metadata & Sign
+            const idS = (floor - 1) * 10 + i + 6;
+            roomsData.push({ id: idS, floor, name: names[i + 5], minX: cx - 6, maxX: cx + 6, minZ: 3, maxZ: 13 });
+            createRoomSign(names[i + 5], cx, baseY + 3.4, CORRIDOR_HALF - 0.25, Math.PI);
+
+            // 3D Desk/Terminal inside North Room
+            const deskN = new THREE.Mesh(
+                new THREE.BoxGeometry(2.2, 1.0, 1.2),
+                new THREE.MeshStandardMaterial({ color: 0x6c757d })
+            );
+            deskN.position.set(cx, baseY + 0.5, -9.5);
+            scene.add(deskN);
+            interactables.push({
+                x: cx, y: baseY + 1, z: -9.5, floor, type: 'desk', roomId: idN, label: `${names[i]} stoli`, mesh: deskN
+            });
+
+            // 3D Desk/Terminal inside South Room
+            const deskS = new THREE.Mesh(
+                new THREE.BoxGeometry(2.2, 1.0, 1.2),
+                new THREE.MeshStandardMaterial({ color: 0x6c757d })
+            );
+            deskS.position.set(cx, baseY + 0.5, 9.5);
+            scene.add(deskS);
+            interactables.push({
+                x: cx, y: baseY + 1, z: 9.5, floor, type: 'desk', roomId: idS, label: `${names[i + 5]} shkafi`, mesh: deskS
+            });
+        }
+
+        // West & East Staircases at ends of corridor (X = -30.5 and X = +30.5)
+        [-30.5, 30.5].forEach((sx, idx) => {
+            const stairGroup = new THREE.Group();
+            for (let s = 0; s < 8; s++) {
+                const step = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.8, 0.35, 2.4),
+                    new THREE.MeshStandardMaterial({ color: 0x3a506b })
+                );
+                step.position.set(sx, baseY + 0.2 + s * 0.35, -1.2 + s * 0.35);
+                stairGroup.add(step);
+            }
+            scene.add(stairGroup);
+            interactables.push({
+                x: sx, y: baseY + 1, z: 0, floor, type: 'stairs',
+                label: floor === 1 ? "Zinapoya (2-qavatga chiqish)" : "Zinapoya (1-qavatga tushish)"
+            });
+        });
+    });
+
+    // Main Exit Gate in Room 110 (Floor 1, Room ID 10, cx = 24, z = 12.5)
+    const exitDoor = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 3.2, 0.3),
+        new THREE.MeshStandardMaterial({ color: 0x06d6a0, emissive: 0x046b50 })
+    );
+    exitDoor.position.set(24, 1.6, 12.6);
+    scene.add(exitDoor);
+    interactables.push({
+        x: 24, y: 1.5, z: 12.2, floor: 1, type: 'exit', roomId: 10, label: "ASOSIY CHIQISH DARVOZASI", mesh: exitDoor
+    });
+}
+
+// --- REALISTIC 3D TEACHER CHARACTER MODEL ---
+function createRealisticTeacher() {
+    const group = new THREE.Group();
+
+    const suitMat = new THREE.MeshStandardMaterial({ color: 0x22252a, roughness: 0.7 });
+    const shirtMat = new THREE.MeshStandardMaterial({ color: 0xf1faee, roughness: 0.5 });
+    const tieMat = new THREE.MeshStandardMaterial({ color: 0xd90429, roughness: 0.4 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xe0ac69, roughness: 0.6 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x5c636a, roughness: 0.8 });
+    const shoeMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.3 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.8, roughness: 0.2 });
+
+    // Torso (Suit Jacket)
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.95, 0.36), suitMat);
+    torso.position.y = 1.35;
+    group.add(torso);
+
+    // White Shirt & Tie
+    const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.55, 0.38), shirtMat);
+    shirt.position.y = 1.52;
+    group.add(shirt);
+
+    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.45, 0.40), tieMat);
+    tie.position.y = 1.48;
+    group.add(tie);
+
+    // Head
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.42, 0.38), skinMat);
+    head.position.y = 2.08;
+    group.add(head);
+
+    // Graying Hair
+    const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.12, 0.41), hairMat);
+    hairTop.position.y = 2.31;
+    group.add(hairTop);
+    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.36, 0.12), hairMat);
+    hairBack.position.set(0, 2.12, -0.16);
+    group.add(hairBack);
+
+    // Eyeglasses & Eyes (facing +Z in local space)
+    const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.04), glassMat);
+    frameL.position.set(-0.09, 2.10, 0.20);
+    const frameR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.04), glassMat);
+    frameR.position.set(0.09, 2.10, 0.20);
+    group.add(frameL, frameR);
+
+    // Articulated Limbs (Pivots at shoulders and hips)
+    const leftArm = new THREE.Group();
+    leftArm.position.set(-0.44, 1.75, 0);
+    const lArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.78, 0.20), suitMat);
+    lArmMesh.position.y = -0.34;
+    const lHand = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.16), skinMat);
+    lHand.position.y = -0.78;
+    leftArm.add(lArmMesh, lHand);
+    group.add(leftArm);
+
+    const rightArm = new THREE.Group();
+    rightArm.position.set(0.44, 1.75, 0);
+    const rArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.78, 0.20), suitMat);
+    rArmMesh.position.y = -0.34;
+    const rHand = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.16), skinMat);
+    rHand.position.y = -0.78;
+    rightArm.add(rArmMesh, rHand);
+    group.add(rightArm);
+
+    const leftLeg = new THREE.Group();
+    leftLeg.position.set(-0.18, 0.88, 0);
+    const lLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.82, 0.24), suitMat);
+    lLegMesh.position.y = -0.40;
+    const lShoe = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.12, 0.34), shoeMat);
+    lShoe.position.set(0, -0.82, 0.05);
+    leftLeg.add(lLegMesh, lShoe);
+    group.add(leftLeg);
+
+    const rightLeg = new THREE.Group();
+    rightLeg.position.set(0.18, 0.88, 0);
+    const rLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.82, 0.24), suitMat);
+    rLegMesh.position.y = -0.40;
+    const rShoe = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.12, 0.34), shoeMat);
+    rShoe.position.set(0, -0.82, 0.05);
+    rightLeg.add(rLegMesh, rShoe);
+    group.add(rightLeg);
+
+    // Subtle red/amber lantern glow carried by teacher
+    const teacherLight = new THREE.PointLight(0xffb703, 0.9, 9);
+    teacherLight.position.set(0.45, 1.2, 0.4);
+    group.add(teacherLight);
+
+    scene.add(group);
+    return { group, leftArm, rightArm, leftLeg, rightLeg };
+}
+
+buildSchool3D();
+const teacherRig = createRealisticTeacher();
+
+// --- MISSIONS (ACROSS 20 ROOMS & 2 FLOORS) ---
+const missions = [
+    {
+        title: "1-MISSIYA: Zaxira Generator",
+        desc: "1-qavatdagi 107: Mehnat Xonasiga kiring va generatorni ishga tushiring.",
+        floor: 1, roomId: 7,
+        toast: "Generator yoqildi! Barcha kompyuterlar ishlayapti."
+    },
+    {
+        title: "2-MISSIYA: Xavfsizlik Kodi",
+        desc: "Zinapoya orqali 2-qavatga chiqing va 202: Informatika xonasidan kodni oling.",
+        floor: 2, roomId: 12,
+        toast: "Direktor seyf kodi (7392) topildi!"
+    },
+    {
+        title: "3-MISSIYA: Zang Erituvchi Suyuqlik",
+        desc: "2-qavatdagi 203: Kimyo Laboratoriyasidan maxsus kimyoviy eritmani oling.",
+        floor: 2, roomId: 13,
+        toast: "Kimyoviy eritma olindi!"
+    },
+    {
+        title: "4-MISSIYA: Asosiy Darvoza Kaliti",
+        desc: "2-qavatdagi 201: Direktor Xonasidan asosiy chiqish kalitini oling.",
+        floor: 2, roomId: 11,
+        toast: "Asosiy Darvoza Kaliti qo'lga kiritildi!"
+    },
+    {
+        title: "5-MISSIYA: Signalizatsiyani O'chirish",
+        desc: "1-qavatga tushing va 101: Qorovulxonadagi signalizatsiya pultini o'chiring.",
+        floor: 1, roomId: 1,
+        toast: "Signalizatsiya o'chirildi! Endi 110-xonadagi darvozaga yuguring!"
+    },
+    {
+        title: "6-MISSIYA: OZODLIK!",
+        desc: "1-qavatdagi 110: Asosiy Chiqish Zaliga boring va katta darvozani oching!",
+        floor: 1, roomId: 10, isExit: true,
+        toast: "Darvoza ochildi!"
+    }
+];
+
+// --- GAME STATE & CONTROLS ---
+let isPlaying = false;
+let mapOpen = false;
+let flashlightOn = true;
+let missionIdx = 0;
+
+const player = {
+    x: -24,
+    y: 1.75,
+    z: 0,
+    yaw: -Math.PI / 2,
+    pitch: 0,
+    floor: 1,
+    stamina: 100,
+    bobTimer: 0
+};
+
+const teacherAI = {
+    x: 18,
+    z: 0,
+    floor: 1,
+    yaw: Math.PI / 2,
+    state: 'PATROL',
+    targetX: -20,
+    targetZ: 0,
+    walkTimer: 0,
+    floorTimer: 0,
+    waypoints: [
+        { x: -24, z: 0 }, { x: -12, z: -7 }, { x: 0, z: 0 },
+        { x: 12, z: 7 }, { x: 24, z: 0 }, { x: 0, z: -7 }
+    ],
+    wpIdx: 0
+};
+
+const keys = {};
+document.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (!isPlaying) return;
+    if (e.code === 'KeyF') {
+        flashlightOn = !flashlightOn;
+        flashlight.visible = flashlightOn;
+    }
+    if (e.code === 'KeyM') toggleMap();
+    if (e.code === 'KeyE') interact();
+});
+document.addEventListener('keyup', e => keys[e.code] = false);
+
+// Pointer Lock for 3D First-Person Mouse Look
+const startBtn = document.getElementById('start-btn');
+startBtn.addEventListener('click', () => {
+    document.body.requestPointerLock();
+});
+
+document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement === document.body) {
+        document.getElementById('start-screen').style.display = 'none';
+        if (!isPlaying) {
+            isPlaying = true;
+            updateHUD();
+            animate();
+        }
+    }
+});
+
+document.addEventListener('mousemove', e => {
+    if (document.pointerLockElement === document.body && !mapOpen) {
+        player.yaw -= e.movementX * 0.0022;
+        player.pitch -= e.movementY * 0.0022;
+        player.pitch = Math.max(-Math.PI / 2.3, Math.min(Math.PI / 2.3, player.pitch));
+    }
+});
+
+function showToast(text) {
+    const el = document.getElementById('toast');
+    el.textContent = text;
+    el.style.opacity = '1';
+    setTimeout(() => el.style.opacity = '0', 3200);
+}
+
+function updateHUD() {
+    document.getElementById('hud-floor').textContent = `${player.floor}-QAVAT`;
+    document.getElementById('hud-progress').textContent = `${missionIdx}/${missions.length}`;
+    const m = missions[missionIdx];
+    if (m) {
+        document.getElementById('hud-m-title').textContent = m.title;
+        document.getElementById('hud-m-desc').textContent = m.desc;
+    }
+
+    let currentRoom = "Markaziy Yo'lak";
+    for (const r of roomsData) {
+        if (r.floor === player.floor && player.x >= r.minX && player.x <= r.maxX && player.z >= r.minZ && player.z <= r.maxZ) {
+            currentRoom = r.name;
+            break;
+        }
+    }
+    document.getElementById('hud-room').textContent = currentRoom;
+
+    // Highlight active target desk
+    const activeM = missions[missionIdx];
+    interactables.forEach(item => {
+        if (item.type === 'desk' && item.mesh) {
+            if (activeM && activeM.floor === item.floor && activeM.roomId === item.roomId) {
+                item.mesh.material.color.setHex(0xf72585);
+                item.mesh.material.emissive.setHex(0x590d22);
+            } else {
+                item.mesh.material.color.setHex(0x6c757d);
+                item.mesh.material.emissive.setHex(0x000000);
+            }
+        }
+    });
+}
+
+function toggleMap() {
+    mapOpen = !mapOpen;
+    const modal = document.getElementById('map-modal');
+    if (mapOpen) {
+        document.exitPointerLock();
+        modal.style.display = 'flex';
+        const f1 = document.getElementById('map-f1');
+        const f2 = document.getElementById('map-f2');
+        f1.innerHTML = ''; f2.innerHTML = '';
+        const activeM = missions[missionIdx];
+
+        roomsData.forEach(r => {
+            const cell = document.createElement('div');
+            cell.className = 'map-cell';
+            if (r.floor === player.floor && player.x >= r.minX && player.x <= r.maxX && player.z >= r.minZ && player.z <= r.maxZ) {
+                cell.classList.add('current');
+            }
+            if (activeM && activeM.roomId === r.id) {
+                cell.classList.add('target');
+            }
+            const parts = r.name.split(':');
+            cell.innerHTML = `<strong>${parts[0]}</strong><br><span style="color:#adb5bd">${parts[1]}</span>`;
+            (r.floor === 1 ? f1 : f2).appendChild(cell);
+        });
+    } else {
+        modal.style.display = 'none';
+        document.body.requestPointerLock();
+    }
+}
+
+function checkCollision(nx, nz, floor) {
+    for (const c of colliders) {
+        if (c.floor === floor && nx > c.minX && nx < c.maxX && nz > c.minZ && nz < c.maxZ) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function getNearbyInteractable() {
+    for (const item of interactables) {
+        if (item.floor === player.floor) {
+            const dist = Math.hypot(player.x - item.x, player.z - item.z);
+            if (dist < 2.6) return item;
+        }
+    }
+    return null;
+}
+
+function interact() {
+    const item = getNearbyInteractable();
+    if (!item) return;
+
+    if (item.type === 'stairs') {
+        player.floor = player.floor === 1 ? 2 : 1;
+        player.y = (player.floor - 1) * FLOOR_HEIGHT + 1.75;
+        showToast(`${player.floor}-qavatga o'tdingiz!`);
+        updateHUD();
+        return;
+    }
+
+    const m = missions[missionIdx];
+    if (!m) return;
+
+    if (item.type === 'exit' && m.isExit) {
+        isPlaying = false;
+        document.exitPointerLock();
+        document.getElementById('end-title').textContent = "QOCHISH MUVAFFAQIYATLI!";
+        document.getElementById('end-title').style.color = "#06d6a0";
+        document.getElementById('end-desc').textContent = "Siz 2 qavatli, 20 xonali 3D maktabning barcha missiyalarini bajarib, ozodlikka chiqdingiz!";
+        document.getElementById('end-screen').style.display = 'flex';
+        return;
+    }
+
+    if (item.roomId === m.roomId && player.floor === m.floor && !m.isExit) {
+        showToast(m.toast);
+        missionIdx++;
+        updateHUD();
+    } else {
+        showToast(`${item.label}: Bu yerda hozircha kerakli narsa yo'q.`);
+    }
+}
+
+function hasLineOfSight(x1, z1, x2, z2, floor) {
+    const steps = 25;
+    for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const px = x1 + (x2 - x1) * t;
+        const pz = z1 + (z2 - z1) * t;
+        if (checkCollision(px, pz, floor)) return false;
+    }
+    return true;
+}
+
+function updatePlayer(dt) {
+    let forward = 0, strafe = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) forward += 1;
+    if (keys['KeyS'] || keys['ArrowDown']) forward -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) strafe += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) strafe -= 1;
+
+    const moving = forward !== 0 || strafe !== 0;
+    const sprinting = moving && (keys['ShiftLeft'] || keys['ShiftRight']) && player.stamina > 5;
+
+    if (sprinting) {
+        player.stamina = Math.max(0, player.stamina - 22 * dt);
+    } else {
+        player.stamina = Math.min(100, player.stamina + 12 * dt);
+    }
+    document.getElementById('stamina-bar').style.width = player.stamina + '%';
+
+    const speed = (sprinting ? 7.6 : 4.4) * dt;
+
+    if (moving) {
+        const sin = Math.sin(player.yaw);
+        const cos = Math.cos(player.yaw);
+        let dx = (-sin * forward + cos * strafe);
+        let dz = (-cos * forward - sin * strafe);
+        const len = Math.hypot(dx, dz);
+        dx = (dx / len) * speed;
+        dz = (dz / len) * speed;
+
+        if (!checkCollision(player.x + dx, player.z, player.floor)) player.x += dx;
+        if (!checkCollision(player.x, player.z + dz, player.floor)) player.z += dz;
+
+        player.bobTimer += dt * (sprinting ? 14 : 9);
+        updateHUD();
+
+        // Noise alert when sprinting
+        if (sprinting && teacherAI.floor === player.floor) {
+            const d = Math.hypot(player.x - teacherAI.x, player.z - teacherAI.z);
+            if (d < 16 && teacherAI.state !== 'CHASE') {
+                teacherAI.state = 'INVESTIGATE';
+                teacherAI.targetX = player.x;
+                teacherAI.targetZ = player.z;
+            }
+        }
+    }
+
+    const baseEyeY = (player.floor - 1) * FLOOR_HEIGHT + 1.75;
+    camera.position.set(player.x, baseEyeY + Math.sin(player.bobTimer) * 0.05, player.z);
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y = player.yaw;
+    camera.rotation.x = player.pitch;
+
+    const near = getNearbyInteractable();
+    const promptEl = document.getElementById('prompt');
+    if (near) {
+        promptEl.style.display = 'block';
+        promptEl.textContent = `[E] ${near.label}`;
+    } else {
+        promptEl.style.display = 'none';
+    }
+}
+
+function updateTeacher(dt) {
+    // Switch floor periodically to patrol both floors
+    if (teacherAI.state === 'PATROL') {
+        teacherAI.floorTimer += dt;
+        if (teacherAI.floorTimer > 18 && teacherAI.floor !== player.floor) {
+            teacherAI.floor = player.floor;
+            teacherAI.x = -30;
+            teacherAI.z = 0;
+            teacherAI.floorTimer = 0;
+        }
+    }
+
+    const sameFloor = teacherAI.floor === player.floor;
+    teacherRig.group.visible = sameFloor;
+
+    const dist = Math.hypot(player.x - teacherAI.x, player.z - teacherAI.z);
+    const toPlayerYaw = Math.atan2(player.x - teacherAI.x, player.z - teacherAI.z);
+    let angleDiff = toPlayerYaw - teacherAI.yaw;
+    while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+    while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+
+    const canSee = sameFloor && dist < 16 && Math.abs(angleDiff) < 0.75 &&
+                   hasLineOfSight(teacherAI.x, teacherAI.z, player.x, player.z, player.floor);
+
+    const vignette = document.getElementById('danger-vignette');
+    if (canSee) {
+        teacherAI.state = 'CHASE';
+        teacherAI.targetX = player.x;
+        teacherAI.targetZ = player.z;
+        vignette.style.boxShadow = 'inset 0 0 130px rgba(247, 37, 133, 0.55)';
+    } else {
+        vignette.style.boxShadow = 'inset 0 0 120px rgba(247, 37, 133, 0)';
+        if (teacherAI.state === 'CHASE') {
+            teacherAI.state = 'INVESTIGATE';
+        }
+    }
+
+    const spd = (teacherAI.state === 'CHASE' ? 5.6 : 3.1) * dt;
+    const dx = teacherAI.targetX - teacherAI.x;
+    const dz = teacherAI.targetZ - teacherAI.z;
+    const distTarget = Math.hypot(dx, dz);
+
+    if (distTarget > 0.6) {
+        const targetYaw = Math.atan2(dx, dz);
+        let diff = targetYaw - teacherAI.yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        teacherAI.yaw += diff * 6 * dt;
+
+        const vx = Math.sin(teacherAI.yaw) * spd;
+        const vz = Math.cos(teacherAI.yaw) * spd;
+
+        if (!checkCollision(teacherAI.x + vx, teacherAI.z, teacherAI.floor)) {
+            teacherAI.x += vx;
+        } else {
+            teacherAI.yaw += 0.8;
+        }
+        if (!checkCollision(teacherAI.x, teacherAI.z + vz, teacherAI.floor)) {
+            teacherAI.z += vz;
+        } else {
+            teacherAI.yaw -= 0.8;
+        }
+
+        // Articulated 3D Limb Swing Animation
+        teacherAI.walkTimer += dt * (teacherAI.state === 'CHASE' ? 12 : 7);
+        const swing = Math.sin(teacherAI.walkTimer) * 0.65;
+        teacherRig.leftLeg.rotation.x = swing;
+        teacherRig.rightLeg.rotation.x = -swing;
+        teacherRig.leftArm.rotation.x = -swing * 0.8;
+        teacherRig.rightArm.rotation.x = swing * 0.8;
+    } else {
+        if (teacherAI.state === 'INVESTIGATE') teacherAI.state = 'PATROL';
+        teacherAI.wpIdx = (teacherAI.wpIdx + 1) % teacherAI.waypoints.length;
+        teacherAI.targetX = teacherAI.waypoints[teacherAI.wpIdx].x;
+        teacherAI.targetZ = teacherAI.waypoints[teacherAI.wpIdx].z;
+    }
+
+    teacherRig.group.position.set(teacherAI.x, (teacherAI.floor - 1) * FLOOR_HEIGHT, teacherAI.z);
+    teacherRig.group.rotation.y = teacherAI.yaw;
+
+    // Catch Player
+    if (sameFloor && dist < 1.15) {
+        isPlaying = false;
+        document.exitPointerLock();
+        document.getElementById('end-title').textContent = "USTOZ SIZNI USHLADI!";
+        document.getElementById('end-title').style.color = "#f72585";
+        document.getElementById('end-desc').textContent = "Kechki smenadan keyin maktabda ruxsatsiz yurganingiz uchun qo'lga tushdingiz.";
+        document.getElementById('end-screen').style.display = 'flex';
+    }
+}
+
+let prevTime = performance.now();
+function animate() {
+    if (!isPlaying) return;
+    requestAnimationFrame(animate);
+
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - prevTime) / 1000);
+    prevTime = now;
+
+    if (!mapOpen) {
+        updatePlayer(dt);
+        updateTeacher(dt);
+    }
+    renderer.render(scene, camera);
+}
+</script>
+</body>
+</html>
